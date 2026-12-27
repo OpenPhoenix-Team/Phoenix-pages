@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phoenix: Scaling Robotic Manipulation through Visual and Interaction Representations</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phoenix studies how robots can learn from large collections of manipulation recordings and adapt that knowledge to physical tasks. The work, developed by Anyverse Dynamics and the reinforcement learning team at CASIA, combines a pretrained world-action model with two post-training methods: learning contact skills from demonstrations and improving policies through interaction with a learned simulator.">
+<link rel="canonical" href="https://openphoenix-team.github.io/Phoenix-pages/technical-report/">
+<meta name="citation_title" content="Phoenix: Scaling Robotic Manipulation through Visual and Interaction Representations">
+<meta name="citation_author" content="Anyverse Dynamics">
+<meta name="citation_author" content="OpenPhoenix Team">
+<meta name="citation_publication_date" content="2026">
+<meta name="citation_language" content="en">
+<meta name="citation_technical_report_institution" content="Anyverse Dynamics and OpenPhoenix Team">
+<meta name="citation_public_url" content="https://openphoenix-team.github.io/Phoenix-pages/technical-report/">
+<meta name="citation_pdf_url" content="https://openphoenix-team.github.io/Phoenix-pages/technical-report/phoenix-report.pdf">
+<link rel="alternate" type="application/pdf" href="phoenix-report.pdf">
+<style>
+*{box-sizing:border-box;letter-spacing:0}
+:root{--text:#20292c;--ink:#19262d;--muted:#51616a;--line:#d9dfdf;--accent:#9e3927;--link:#12645e}
+html{scroll-padding-top:24px}
+body{margin:0;background:white;color:var(--text);font:18px/1.66 Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}
+main,nav{max-width:906px;margin:auto;padding-inline:32px}
+a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover,a:focus-visible{color:var(--accent);text-decoration:underline}
+a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:4px}
+header,footer{border-block:1px solid var(--line);background:#fbfcfc}
+header{border-top:3px solid var(--accent)}
+nav,.date,aside,figcaption,.links,.data,h4,.contribution-leads strong,.contribution-group h3,dt,.contribution-contact{font:15px/1.5 "Segoe UI",Arial,sans-serif}
+nav,.links{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+nav a,.links a{font-weight:600;text-decoration:none}
+header nav,footer nav{min-height:64px}
+.brand{font:bold 25px/1.1 Georgia,serif;margin-right:auto;color:var(--accent)}
+.pdf{font-weight:650}
+footer nav{justify-content:space-between}
+h1,h2,h3{color:var(--ink);text-wrap:balance}
+h1{margin:42px 0 18px;font-size:43px;line-height:1.13;font-weight:500}
+h1 span{font-weight:700;color:var(--accent)}
+p{margin:0 0 15px;overflow-wrap:anywhere}
+.authors{margin:0;font-size:21px;line-height:1.45}
+.date{margin:5px 0 0;color:var(--muted)}
+article>section{border-top:1px solid var(--line);margin-top:42px;padding-top:36px}
+h2{margin:0 0 20px;font-size:30px;line-height:1.22;font-weight:600}
+#abstract{padding-top:22px;margin-top:23px}
+#abstract h2{font-size:24px;margin-bottom:10px}
+aside{color:var(--muted);border-left:3px solid var(--accent);padding:0 16px;margin-top:20px}
+.sections{padding:22px 0 0;font-size:14px}
+h3{font:600 22px/1.3 "Segoe UI",Arial,sans-serif;margin:32px 0 13px}
+h4{font-weight:650;margin:22px 0 10px;font-size:17px}
+.detail-heading{display:flex;gap:12px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.summary-meta{color:var(--muted);font-size:14px;font-weight:400}
+figure{margin:26px auto;break-inside:avoid}
+.plates{display:flex;gap:12px;align-items:center;justify-content:center}
+.plates a{min-width:0}
+.fig1{max-width:548px}
+.fig2{max-width:750px}
+img{display:block;width:100%;height:auto}
+figcaption{font-size:14px;line-height:1.45;margin-top:10px;color:var(--muted);text-align:center}
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-block:20px}
+.clips figure{margin:0;min-width:0}
+.clips figcaption{margin-top:6px}
+.clips figcaption a{display:flex;gap:10px;justify-content:space-between;text-decoration:none;font-weight:600}
+.clips span{font-size:12px;color:var(--muted)}
+.mwa-equation,.data,pre{max-width:100%;overflow-x:auto}
+.mwa-equation{padding:16px 0;font-size:20px}
+.data{margin-block:12px 30px;font-size:14px}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#263b42;color:white;font-weight:600;vertical-align:middle}
+thead [colspan],.table-group th,.table-group td{text-align:center}
+.table-group{background:#eef2f4;color:#465860}
+.table-group th,.table-group td{font-weight:600}
+tr.ours,tbody .bench2dex-ours,tfoot{background:#e2f3ec;color:#134f4d}
+#bench2dex-task-comparison{font-size:13px}
+#bench2dex-task-comparison th[scope=row],#bench2dex-task-comparison [rowspan]{text-align:left}
+.contribution-leads,.contribution-row{display:grid;grid-template-columns:154px minmax(0,1fr);align-items:baseline}
+.contribution-row{margin-bottom:6px}
+.contribution-grid{line-height:1.52}
+.contribution-group h3{margin:18px 0 6px;font-weight:700;color:var(--accent)}
+dt,.contribution-leads strong{color:var(--muted);font-weight:600}
+dd,dl{margin:0}
+pre{font:13px/1.6 Consolas,monospace;padding:18px;background:#f2f6f6;white-space:pre-wrap;overflow-wrap:anywhere}
+ol{padding-left:22px}
+li{margin-bottom:10px}
+footer{margin-top:52px}
+@media(max-width:650px){
+  body{font-size:17px;line-height:1.55}
+  main,nav{padding-inline:18px}
+  nav{gap:10px 16px;font-size:14px}
+  h1{font-size:31px;margin:28px 0 12px;overflow-wrap:anywhere}
+  h2{font-size:25px}
+  h3{font-size:20px}
+  .authors{font-size:18px}
+  .brand{font-size:21px}
+  .clips{grid-template-columns:1fr}
+  .fig7 .plates{flex-direction:column}
+  .mwa-equation{font-size:15px}
+  .contribution-leads,.contribution-row{display:block}
+  .contribution-row{margin-bottom:12px}
+  .detail-heading{gap:6px}
+  .data{font-size:13px}
+  .data th,.data td{padding:6px 8px}
+}
+@media print{
+  header,footer,.sections,.links{display:none}
+  main{padding:0}
+  body{font-size:10pt}
+  h1{font-size:22pt}
+  h2,h3,h4{break-after:avoid}
+  .data,.mwa-equation{overflow:visible}
+  .data table{white-space:normal;font-size:7pt!important}
+  th,td{padding:3px}
+  tr,figure{break-inside:avoid}
+  .fig1,.fig2{max-width:70%}
+  a{color:inherit}
+}
+</style>
+</head>
+<body id="top">
+<header><nav aria-label="Report links"><a class="brand" href="https://openphoenix-team.github.io/Phoenix-pages/">Phoenix</a>
+<a class="pdf" href="phoenix-report.pdf">Download PDF</a><a href="#citation">BibTeX</a></nav></header>
+<main>
+<article>
+<h1><span>Phoenix:</span> Scaling Robotic Manipulation through Visual and Interaction Representations</h1>
+<p class="authors">Anyverse Dynamics and OpenPhoenix Team</p>
+<p class="date"><time datetime="2026-10">October 2026</time> &nbsp; / &nbsp; Project report</p>
+<section id="abstract">
+<h2>Abstract</h2>
+<p><strong>Phoenix</strong> studies how robots can learn from large collections of manipulation recordings and adapt that knowledge to physical tasks. The work, developed by Anyverse Dynamics and the reinforcement learning team at CASIA, combines a pretrained world-action model with two post-training methods: learning contact skills from demonstrations and improving policies through interaction with a learned simulator.</p>
+<p><strong>Phoenix-MWA</strong> predicts future visual states and actions from current observations and language instructions. Phoenix Encoder learns geometric and temporal features from two teachers; a causal-semantic VAE compresses these features for joint video-action generation. The data pool contains approximately <strong>54,400 raw hours</strong>, <strong>39,300 effective hours</strong>, and <strong>3.38 billion raw frames</strong> from robot demonstrations, egocentric videos, and UMI recordings.</p>
+</section>
+<aside>The October release of Phoenix-MWA. This edition preserves the original results and team attribution. For the November paper, see <a href="https://arxiv.org/abs/2611.24938">Zheng et al., arXiv:2611.24938</a>.</aside>
+<nav class="sections" aria-label="Sections"><a href="#demos">Demonstrations</a><a href="#method">Method</a><a href="#data">Data</a><a href="#results">Results</a><a href="#analysis">Analysis</a><a href="#contributions">Contributions</a></nav>
+<section><h2 id="section-1">I. Learning manipulation from large-scale experience</h2>
+<p>After task-specific post-training, Phoenix-MWA reaches <strong>94.63% on LIBERO-Plus</strong>, <strong>66.48% on LIBERO-Pro</strong>, <strong>82.67% on RoboCasa-GR1</strong>, and <strong>45.6% on Bench2Dex</strong>, ranking first in the reported comparisons. It also records <strong>72.42% on RoboTwin 2.0 C2R</strong> and <strong>26.11% on RoboDojo-RealWorld</strong>. Each result uses the corresponding benchmark’s post-training and evaluation setting.</p><p><strong>Phoenix-ILA</strong> adapts the pretrained model to contact-rich tasks by learning latents that encode both motion and tactile changes. <strong>Phoenix-PhysCanvas</strong> provides a visual-tactile simulator for reinforcement learning, allowing a policy to compare the outcomes of different actions. We evaluate these two post-training methods on peeling, wiping, test-tube insertion, and block manipulation.</p><figure class="fig1"><div class="plates"><a href="../assets/phoenix-benchmark-overview-sota-20261021.webp"><img src="../assets/phoenix-benchmark-overview-sota-20261021.webp" width="1800" height="1800"  alt="Success-rate comparison across six benchmarks: Phoenix-MWA, open-source previous SOTA and π0.5"></a></div><figcaption>Figure 1. Success rates on six manipulation benchmarks under the settings reported below.</figcaption></figure></section>
+<section id="demos"><h2 id="section-2">II. Real-world demonstrations (1× speed)</h2>
+<p>The eight videos below show multi-step manipulation, sustained tool contact, and precise alignment. All run at <strong>1× speed</strong> with policy inference on an NVIDIA RTX 4090. Real-time chunking (RTC) and asynchronous execution let the model prepare the next action segment while the robot executes the current one.</p>
+<h3 id="demo-heading-long-horizon">II.1 Long-Horizon Manipulation</h3>
+<p>The pencil-pouch and sandwich-preparation demonstrations show how the robot carries out several actions in sequence. After executing a short segment, it observes the new object state and plans the next segment.</p>
+<div class="clips"><figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/breakfast273_30k_rtc_three_views.mp4"><img src="../assets/web_posters/breakfast.jpg" width="1280" height="374" loading="lazy" alt="Breakfast-object manipulation video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/breakfast273_30k_rtc_three_views.mp4">Breakfast-object manipulation <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/pouch2459_50k_rollout000004_left_base_right_titlebar.mp4"><img src="../assets/web_posters/pouch.jpg" width="1280" height="374" loading="lazy" alt="Pencil-pouch manipulation video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/pouch2459_50k_rollout000004_left_base_right_titlebar.mp4">Pencil-pouch manipulation <span>MP4</span></a></figcaption></figure></div>
+<h3 id="demo-heading-tactile">II.2 Contact-Rich Manipulation</h3>
+<p>In peeling and wiping, the tool must stay in contact with the surface as it moves. Phoenix-ILA learns motion and tactile changes together so that its action targets include the contact patterns present in demonstrations. The videos show sustained contact and transitions between contact states; success rates are reported in the analysis section.</p>
+<div class="clips"><figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/huanggua_three_views_background_blur_v3.mp4"><img src="../assets/web_posters/cucumber.jpg" width="1280" height="374" loading="lazy" alt="Cucumber peeling video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/huanggua_three_views_background_blur_v3.mp4">Cucumber peeling <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/plate_rtc_three_views_background_blur_v3.mp4"><img src="../assets/web_posters/plate.jpg" width="1280" height="374" loading="lazy" alt="Plate wiping video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/plate_rtc_three_views_background_blur_v3.mp4">Plate wiping <span>MP4</span></a></figcaption></figure></div>
+<h3 id="demo-heading-physcanvas">II.3 Precise Manipulation</h3>
+<p>Demonstrations may not cover every approach angle or object-position error encountered during insertion. Phoenix-PhysCanvas lets the policy try different actions in a learned simulator and update from task rewards. We test the resulting policy on test-tube insertion and block manipulation under changes in lighting and object position. Bottle-cap twisting and cube repositioning provide additional qualitative demonstrations.</p>
+<div class="clips"><figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/shiguan_bimanual_step015000_rtc_three_views.mp4"><img src="../assets/web_posters/tube.jpg" width="1280" height="374" loading="lazy" alt="Test-tube insertion video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/shiguan_bimanual_step015000_rtc_three_views.mp4">Test-tube insertion <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/jimu_step015000_rtc_three_views.mp4"><img src="../assets/web_posters/blocks.jpg" width="1280" height="374" loading="lazy" alt="Block manipulation video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/jimu_step015000_rtc_three_views.mp4">Block manipulation <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/bottle_02_step015000_rtc_three_views.mp4"><img src="../assets/web_posters/bottle.jpg" width="1280" height="374" loading="lazy" alt="Bottle-cap twisting video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/bottle_02_step015000_rtc_three_views.mp4">Bottle-cap twisting <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/mofang_step015000_rtc_three_views.mp4"><img src="../assets/web_posters/cube.jpg" width="1280" height="374" loading="lazy" alt="Cube manipulation video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/mofang_step015000_rtc_three_views.mp4">Cube manipulation <span>MP4</span></a></figcaption></figure></div>
+</section><section id="method">
+<h2 id="section-3">III. Method</h2>
+<h3 id="section-3-1">III.1 Phoenix-MWA: Visual representations and action prediction</h3>
+<p class="prose">Phoenix-MWA learns a visual representation, compresses it into latents, and jointly predicts future observations and actions. The following sections describe each stage. Phoenix-ILA and PhysCanvas then adapt this pretrained policy through demonstration-based and interactive post-training, respectively.</p>
+<figure class="fig2"><div class="plates"><a href="../assets/phoenix-mwa-encoder-b-20261020.webp"><img src="../assets/phoenix-mwa-encoder-b-20261020.webp" width="3600" height="3608" loading="lazy" alt="Phoenix architecture: dual-teacher distillation, a causal-semantic VAE, and world-action modeling"></a></div><figcaption>Figure 2. Phoenix-MWA combines a dual-teacher encoder and a causal-semantic VAE for joint world-action modeling.</figcaption></figure>
+<section class="mwa-subsection" aria-labelledby="mwa-inputs">
+    <h4 id="mwa-inputs">Inputs and prediction targets</h4>
+    <p class="prose">Given current multi-view RGB images, robot state, language, and embodiment ID, Phoenix-MWA predicts future visual latents and actions. Training samples pair 32 actions with nine frames over the same interval. States and actions share a unified <a href="#data-action-space"><strong>Action Space</strong></a>, with dataset–embodiment normalization and masks for missing views, invalid action dimensions, and padded timesteps.</p>
+  </section>
+<section class="mwa-subsection" aria-labelledby="mwa-encoder">
+    <h4 id="mwa-encoder">Phoenix Encoder: Dual-teacher distillation of geometric and temporal knowledge</h4>
+    <p class="prose">Phoenix Encoder augments DINOv3 ViT-L/16 with a spatiotemporal adapter and learns from two frozen teachers. <strong>VGGT-Ω supplies geometric supervision</strong> through multi-layer features, depth predictions, and adjacent-frame relations, without additional ground-truth depth. <strong>V-JEPA supplies temporal supervision</strong>: the teacher sees the full video, while the student predicts teacher features in consistently masked regions across frames. We alternate the two distillation tasks and maintain an exponential moving average (EMA) of the student weights. CS-VAE and the policy use the resulting <strong>EMA DINO backbone</strong> to extract dense features frame by frame.</p>
+  </section>
+<section class="mwa-subsection" aria-labelledby="mwa-cs-vae">
+    <h4 id="mwa-cs-vae">CS-VAE: Causal visual compression with preserved spatial structure</h4>
+    <p class="prose">Dense visual features retain semantics and geometry, but their high dimensionality and non-Gaussian distributions can make generation costly and denoising difficult. CS-VAE compresses channels and time: a spatial Transformer and two causal temporal stages reduce <strong>nine frames to three temporal positions</strong> while preserving the spatial grid. The first latent encodes only the current frame; later latents use preceding information.</p>
+    <p class="prose">The decoder reconstructs standardized features from samples of the Gaussian posterior. Reconstruction uses MSE and cosine losses, while KL regularization shapes the latent distribution toward a standard Gaussian prior for generative modeling. We train with the following objective:</p>
+    <div class="mwa-equation" tabindex="0" role="region" aria-label="CS-VAE loss: MSE loss plus cosine loss plus beta times KL loss.">
+      <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="CS-VAE loss: MSE loss plus cosine loss plus beta times KL loss."><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>CS-VAE</mtext></msub><mo>=</mo><msub><mi mathvariant="script">L</mi><mtext>MSE</mtext></msub><mo>+</mo><msub><mi mathvariant="script">L</mi><mtext>cos</mtext></msub><mo>+</mo><mi>β</mi><msub><mi mathvariant="script">L</mi><mtext>KL</mtext></msub></mrow><annotation encoding="application/x-tex">\mathcal L_{\mathrm{CS\text{-}VAE}}
+=\mathcal L_{\mathrm{MSE}}
++\mathcal L_{\mathrm{cos}}
++\beta\mathcal L_{\mathrm{KL}}.</annotation></semantics></math>
+    </div>
+  </section>
+<section class="mwa-subsection" aria-labelledby="mwa-joint-training">
+    <h4 id="mwa-joint-training">Jointly learning future vision and actions</h4>
+    <p class="prose">We concatenate two visual latents along the channel dimension: Wan VAE latents, which capture appearance and spatial structure, and Phoenix Encoder–CS-VAE latents containing geometric and semantic features. VideoDiT and ActionDiT process video and actions, connected by a Mixture of Transformers (MoT) with masked joint attention at each layer and modality-specific processing. T5 language embeddings, projected robot states, and learned embodiment-specific soft prompts condition the action branch through cross-attention.</p>
+    <p class="prose">During flow-matching training, current visual latents stay clean, while future video latents and actions receive Gaussian noise. The model learns to jointly denoise both modalities, conditioned on current observations. Wan VAE, Phoenix Encoder, and CS-VAE remain frozen; training updates the video and action experts, state projection, and embodiment soft prompts. The joint pretraining loss combines video and action flow terms:</p>
+    <div class="mwa-equation" tabindex="0" role="region" aria-label="MWA loss: 0.5 Wan flow loss plus 0.5 CS flow loss plus action flow loss.">
+      <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="MWA loss: 0.5 Wan flow loss plus 0.5 CS flow loss plus action flow loss."><semantics><mrow><msub><mi mathvariant="script">L</mi><mtext>MWA</mtext></msub><mo>=</mo><mn>0.5</mn><msub><mi mathvariant="script">L</mi><mtext>Wan-flow</mtext></msub><mo>+</mo><mn>0.5</mn><msub><mi mathvariant="script">L</mi><mtext>CS-flow</mtext></msub><mo>+</mo><msub><mi mathvariant="script">L</mi><mtext>action-flow</mtext></msub></mrow><annotation encoding="application/x-tex">\mathcal L_{\mathrm{MWA}}
+=0.5\mathcal L_{\mathrm{Wan\text{-}flow}}
++0.5\mathcal L_{\mathrm{CS\text{-}flow}}
++\mathcal L_{\mathrm{action\text{-}flow}}.</annotation></semantics></math>
+    </div>
+  </section>
+<section class="mwa-subsection" aria-labelledby="mwa-execution">
+    <h4 id="mwa-execution">From prediction to robot execution</h4>
+    <p class="prose">At inference, actions are unnormalized with the training statistics and mapped to the robot’s control interface. The robot executes a short action prefix, observes the scene again, and replans. Predicted visual latents can be decoded with Wan VAE for inspection. RTC and asynchronous execution overlap planning with movement and maintain continuity between action segments.</p>
+  </section>
+<section class="mwa-subsection" aria-labelledby="mwa-model-size">
+    <h4 id="mwa-model-size">Model size and training scope</h4>
+    <p class="prose">Phoenix-MWA uses a joint video-action backbone with approximately <strong>6B</strong> parameters, comprising a <strong>5B</strong> video expert and a <strong>1B</strong> action expert. Joint pretraining updates both experts, the state projection, and embodiment soft prompts, totaling approximately <strong>6B</strong> trainable parameters. Wan VAE (approximately <strong>705M</strong>), Phoenix Encoder (approximately <strong>621M</strong>), and CS-VAE (approximately <strong>72M</strong>) remain frozen during joint video-action pretraining and are excluded from the trainable parameter count.</p>
+  </section>
+<h3 id="section-3-2">III.2 Phoenix-ILA: Contact skills from demonstrations</h3>
+<p class="prose">Paper: <a href="https://arxiv.org/abs/2610.18855" target="_blank" rel="noopener noreferrer">Interaction Latents as Actions for Contact-Rich Manipulation ↗</a></p>
+<p class="prose">Large-scale pretraining provides a starting policy, but contact-rich tasks still need task-specific training. A visually plausible path does not ensure that a peeler presses against a surface or that a cloth maintains contact. Phoenix-ILA introduces tactile information into the pretrained model by replacing direct action targets with latents learned from synchronized motion and tactile demonstrations.</p>
+<figure class="fig3"><div class="plates"><a href="../assets/phoenix-ila-20261020.webp"><img src="../assets/phoenix-ila-20261020.webp" width="3600" height="1238" loading="lazy" alt="Phoenix-ILA: a joint interaction representation of actions, tactile deformation, and force proxies"></a></div><figcaption>Figure 3. Phoenix-ILA learns interaction latents through joint reconstruction of motion, tactile deformation, and force proxies.</figcaption></figure>
+<p class="prose">First, the Interaction Encoder embeds motion and tactile sequences separately. Joint self-attention exchanges information between them, and cross-attention incorporates multi-view visual features before temporal compression. A time-conditioned decoder reconstructs motion, three-dimensional tactile deformation, and a force proxy at queried times. Force supervision is applied both to the force head and to spatially aggregated tactile reconstructions. The decoder receives no separate visual input, so the latent must retain the information needed for reconstruction.</p>
+<p class="prose">Second, we freeze the interaction codec and encode demonstration chunks offline as normalized latent targets. Conditional flow matching trains the policy to generate these targets from Gaussian noise. We update the action branch, its input/output projections, and temporal positional encoding; the visual encoder and video branch remain frozen. Generation is conditioned on visual and dynamic context, language, robot state, and tactile history.</p>
+<p class="prose">At inference, the policy uses only currently available observations, including tactile history; it does not require future tactile measurements. Generated latents are denormalized and decoded into joint targets on the control-time grid. The robot executes a short prefix, observes again, and replans.</p>
+<h3 id="section-3-3">III.3 Phoenix-PhysCanvas: Interactive policy post-training</h3>
+<p class="prose">Paper: <a href="https://arxiv.org/abs/2610.28613" target="_blank" rel="noopener noreferrer">Physical Canvas: A Vision Tactile World Model For Robot Policy Evaluation And Learning ↗</a></p>
+<p class="prose">Phoenix-ILA learns from fixed demonstrations. For tasks where those demonstrations do not cover enough approach angles or position errors, <strong>Phoenix-PhysCanvas</strong> provides an interactive post-training environment. It learns from real robot trajectories, arranging time-aligned multi-view RGB, tactile images, and tactile displacements on a shared spatial canvas. Robot motion supplies camera-aligned geometric conditions. A pretrained video model with a frozen visual codec learns to predict future observations through conditional flow matching.</p>
+<figure class="fig4"><div class="plates"><a href="../assets/phoenix-physcanvas-v36.webp"><img src="../assets/phoenix-physcanvas-v36.webp" width="3200" height="824" loading="lazy" alt="The interaction loop between PhysCanvas and MWA for reinforcement-learning post-training"></a></div><figcaption>Figure 4. Phoenix-PhysCanvas simulates action-conditioned visual and tactile feedback to enable closed-loop reinforcement learning for Phoenix-MWA.</figcaption></figure>
+<p class="prose">Policy training starts from real initial observations. Phoenix-MWA proposes actions, and PhysCanvas predicts the next visual and tactile observations. We sample several rollouts from each initial condition, score task completion with a reward model, and compute relative advantages within each group for GRPO updates.</p>
+<p class="prose">We then evaluate the updated policy on the physical robot. This separates improvement inside the learned simulator from improvement on real tasks; the test-tube and block results are reported below.</p>
+</section><section id="data">
+<h2 id="section-4">IV. Pretraining data</h2>
+<h3 id="data-distribution-heading">IV.1 Pretraining data distribution</h3>
+<p class="prose">The data pool contains robot demonstrations, egocentric human videos, and UMI recordings: <strong>54,413 hours</strong> of raw video, approximately <strong>3.38 billion frames</strong>, and <strong>39,306 hours</strong> retained after processing. Robot recordings account for <strong>31.09%</strong> of the effective duration, egocentric videos for <strong>63.58%</strong>, and UMI recordings for <strong>5.33%</strong>. The figure lists the sources and their durations.</p>
+<figure class="fig5"><div class="plates"><a href="../assets/pretraining-data-pool-20261022.webp"><img src="../assets/pretraining-data-pool-20261022.webp" width="1800" height="885" loading="lazy" alt="Phoenix pretraining data: composition and effective duration of Robot, Ego, and UMI sources"></a></div><figcaption>Figure 5. The pretraining data pool for Phoenix-MWA combines robot, egocentric, and UMI recordings, with 54.41k raw hours and 39.31k effective hours across diverse sources. Datasets shown in italics are not publicly available.</figcaption></figure>
+<h3 id="data-pipeline-heading">IV.2 Pretraining data processing pipeline</h3>
+<p class="prose">Raw recordings can contain long idle periods, broken tracks, or instructions that do not match the action. Robot, Ego, and UMI data first pass through format conversion and quality filtering. Source-specific processing then aligns coordinates, annotates actions, and constructs training windows. Final review checks that video, trajectories, and language describe the same operation.</p>
+<figure class="fig6"><div class="plates"><a href="../assets/pretraining-data-pipeline-lossless.webp"><img src="../assets/pretraining-data-pipeline-lossless.webp" width="3840" height="1920" loading="lazy" alt="Pretraining data pipeline: Ego and UMI annotation, robot coordinate alignment, and language augmentation"></a></div><figcaption>Figure 6. Phoenix converts heterogeneous demonstrations into aligned training samples through a shared processing pipeline.</figcaption></figure>
+<p class="prose"><strong>Format conversion.</strong> We convert sources to LeRobot V3 and record position units and orientation conventions explicitly. We align video timestamps with state acquisition times and check frame counts, state sequences, and task boundaries.</p>
+<p class="prose"><strong>Quality filtering.</strong> We screen recordings for decoding failures, invalid timestamps, poor visual quality, abnormal motion, and duplicates. Visual and temporal similarity are jointly considered for duplicate detection, while camera-motion compensation helps distinguish local activity from viewpoint changes in Ego videos. For robot demonstrations, stationary detection uses measured states rather than control commands, combining adjacent and cumulative changes to preserve slow movement. Only redundant stationary segments at episode boundaries are trimmed; pauses within a task are retained, and video, states, and annotation timelines remain synchronized.</p>
+<p class="prose"><strong>Data annotation.</strong> For Ego data, we screen available wrist tracks for abrupt changes that may indicate tracking errors. Language annotations capture the overall task, scene context, and time-localized hand actions. These annotations guide window descriptions: only actions with sufficient temporal overlap are included, and their combined coverage must adequately describe the selected window. We split data by original episode before constructing samples to prevent overlapping observations from leaking between training and validation sets.</p>
+<p class="prose">For Robot data, we align end-effector poses through workspace alignment, end-effector alignment and standardizing position units while maintaining synchronization with video. We augment task instructions through semantic paraphrasing, conversational rewriting, and context framing, preserving objects, arm assignments, spatial relationships, action order, and constraints. Each sample pairs an instruction with synchronized observations and state–action sequences drawn entirely from one continuous task interval.</p>
+<p class="prose"><strong>Review platforms.</strong> Reviewers inspect synchronized video, wrist trajectories, and speed curves to distinguish real movement from tracking errors. Annotation tools align window descriptions with hand-action timelines. Final review checks crop boundaries, speed peaks, windows near filtering thresholds, and simultaneous hand actions, alongside ordinary retained samples.</p>
+<figure class="fig7"><div class="plates"><a href="../assets/pipeline-review/anomaly-platform.webp"><img src="../assets/pipeline-review/anomaly-platform.webp" width="3760" height="2400" loading="lazy" alt="Anomaly review interface with video, speed peaks, and candidate tracking events"></a><a href="../assets/pipeline-review/annotation-platform.webp"><img src="../assets/pipeline-review/annotation-platform.webp" width="2818" height="2104" loading="lazy" alt="Annotation review interface comparing video windows, language descriptions, action coverage, and hand timelines"></a><a href="../assets/pipeline-review/ego-platform.webp"><img src="../assets/pipeline-review/ego-platform.webp" width="3760" height="2106" loading="lazy" alt="Ego viewer with synchronized video, wrist trajectories, speed curves, and frame controls"></a></div><figcaption>Figure 7. Platforms for (a) quality filtering, (b) data annotation, and (c) quality review.</figcaption></figure>
+<div id="data-action-space"><h3 id="data-action-space-heading">IV.3 Action space design</h3><figure class="fig8"><div class="plates"><a href="../assets/phoenix-80d-two-lines-tnr-tight.webp"><img src="../assets/phoenix-80d-two-lines-tnr-tight.webp" width="2800" height="543" loading="lazy" alt="Unified 80-dimensional layout: Left spans indices 0 to 40 and Right spans 40 to 80, with labeled arm joints, EEF XYZ, EEF rotation, gripper, dexterous hand, torso, lift, head, mobile base, and reserved segments."></a></div><figcaption>Figure 8. Unified 80-dimensional state and action layout.</figcaption></figure><p class="prose">The <strong>80-dimensional state and action space</strong> assigns fixed slots to arm joints, end-effector poses, grippers, and dexterous hands, with additional channels for the torso, lift, head, and mobile base. Components with the same meaning map to the same slots; single-arm data uses the right-arm slots. Missing, invalid, and unused dimensions are filled with zeros and masked out of the loss. The shared interface preserves each robot’s available controls without assuming identical kinematics.</p></div>
+</section><section id="results">
+<h2 id="section-5">V. Benchmark results</h2>
+<p>We report results on LIBERO-Plus, LIBERO-Pro, RoboCasa-GR1, RoboTwin 2.0 Clean2Random, Bench2Dex, and RoboDojo-RealWorld. Each benchmark uses its corresponding post-training and evaluation configuration.</p>
+<h3 id="section-5-1">V.1 LIBERO-Plus</h3>
+<p class="prose benchmark-analysis">LIBERO-Plus tests seven perturbation categories: camera, robot, language, lighting, background, noise, and layout. Phoenix-MWA reaches <strong>94.63%</strong> overall success, with the highest scores among the compared methods in the robot, language, lighting, noise, and layout categories.</p>
+<p class="prose benchmark-analysis">Without pretraining, Phoenix-MWA reaches <strong>88.16%</strong> overall success, including <strong>79.36%</strong> under camera perturbations and <strong>94.82%</strong> under noise perturbations. Pretraining raises overall success by <strong>6.47 percentage points</strong> to <strong>94.63%</strong>, with gains in all seven categories.</p>
+<h4 class="detail-heading" id="section-5-1-1"><span>Comparison across seven distribution shifts</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="libero plus comparison"><table id="libero-plus-comparison" class="report-table">
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">Camera</th><th scope="col">Robot</th><th scope="col">Language</th><th scope="col">Light</th><th scope="col">Background</th><th scope="col">Noise</th><th scope="col">Layout</th><th scope="col">Total ↑</th></tr>
+  </thead>
+  <tbody>
+    <tr class="table-group"><th colspan="9" scope="row">VLA</th></tr>
+    <tr><th scope="row">OpenVLA</th><td>0.80</td><td>3.50</td><td>23.00</td><td>8.10</td><td>34.80</td><td>15.20</td><td>28.50</td><td>15.60</td></tr>
+    <tr><th scope="row">π0</th><td>13.80</td><td>6.00</td><td>58.80</td><td>85.00</td><td>81.40</td><td>79.00</td><td>68.90</td><td>53.60</td></tr>
+    <tr><th scope="row">π0-FAST</th><td>65.10</td><td>21.60</td><td>61.00</td><td>73.20</td><td>73.20</td><td>74.40</td><td>68.80</td><td>61.60</td></tr>
+
+    <tr><th scope="row">OpenVLA-OFT</th><td>56.40</td><td>31.90</td><td>79.50</td><td>88.70</td><td>93.30</td><td>75.80</td><td>74.20</td><td>69.60</td></tr>
+
+    <tr><th scope="row">StarVLA-OFT</th><td>47.00</td><td>60.10</td><td>87.00</td><td>96.30</td><td>95.30</td><td>73.10</td><td>79.20</td><td>75.00</td></tr>
+
+    <tr><th scope="row">ABot-M0</th><td>60.40</td><td>67.90</td><td>86.40</td><td>96.20</td><td>91.60</td><td>86.40</td><td>82.60</td><td>80.50</td></tr>
+
+
+
+    <tr><th scope="row">InternVLA-A1.5</th><td>83.10</td><td>55.10</td><td>86.90</td><td>96.40</td><td>98.20</td><td>95.60</td><td>85.20</td><td>84.80</td></tr>
+    <tr><th scope="row">π0.5</th><td>75.80</td><td>79.40</td><td>83.30</td><td>95.50</td><td>95.00</td><td>89.60</td><td>87.00</td><td>85.70</td></tr>
+
+
+
+    <tr><th scope="row">Qwen-RobotManip-Context</th><td><u>89.90</u></td><td>83.90</td><td>86.50</td><td><u>98.60</u></td><td><strong>99.90</strong></td><td><u>97.90</u></td><td>87.50</td><td>91.40</td></tr>
+  </tbody>
+  <tbody>
+    <tr class="table-group"><th colspan="9" scope="row">WAM</th></tr>
+    <tr><th scope="row">Fast-WAM</th><td>16.40</td><td>44.50</td><td>68.90</td><td>78.20</td><td>53.70</td><td>37.70</td><td>60.70</td><td>51.50</td></tr>
+    <tr><th scope="row">OpenWAM-α</th><td>33.80</td><td>76.10</td><td>88.00</td><td>97.00</td><td>87.10</td><td>39.80</td><td>77.50</td><td>69.20</td></tr>
+
+
+
+
+    <tr><th scope="row">Being-H0.7</th><td>82.00</td><td>59.00</td><td>82.80</td><td>97.80</td><td>90.00</td><td>93.50</td><td><u>88.50</u></td><td>82.10</td></tr>
+    <tr><th scope="row">Cosmos-Policy</th><td>75.80</td><td>63.30</td><td>81.70</td><td>96.50</td><td>88.90</td><td>92.70</td><td>82.20</td><td>82.20</td></tr>
+
+
+    <tr><th scope="row">ImageWAM</th><td>80.80</td><td>50.30</td><td>91.40</td><td>98.10</td><td>85.50</td><td>93.80</td><td>80.50</td><td>83.10</td></tr>
+    <tr><th scope="row">ABot-M0.5</th><td>70.50</td><td>87.40</td><td>88.60</td><td>94.00</td><td>89.70</td><td>75.50</td><td>85.20</td><td>83.40</td></tr>
+    <tr><th scope="row">InternW0-Δ</th><td><strong>90.60</strong></td><td><u>91.10</u></td><td><u>92.90</u></td><td>95.80</td><td><u>99.40</u></td><td>94.00</td><td>88.40</td><td><u>92.80</u></td></tr>
+    <tr class="ours"><th scope="row">Phoenix-MWA (w/o. Pretrain)</th><td>79.36</td><td>90.19</td><td>83.73</td><td>97.72</td><td>87.73</td><td>94.82</td><td>85.90</td><td>88.16</td></tr>
+    <tr class="ours"><th scope="row">Phoenix-MWA (w. Pretrain)</th><td>88.24</td><td><strong>94.00</strong></td><td><strong>95.51</strong></td><td><strong>99.91</strong></td><td>98.88</td><td><strong>98.31</strong></td><td><strong>90.23</strong></td><td><strong>94.63</strong></td></tr>
+  </tbody>
+</table></div>
+<h3 id="section-5-2">V.2 LIBERO-Pro</h3>
+<h4 class="detail-heading" id="section-5-2-1"><span>Full comparison</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="libero pro comparison"><table id="libero-pro-comparison" class="report-table">
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">Obj.</th><th scope="col">Pos.</th><th scope="col">Sem.</th><th scope="col">Task</th><th scope="col">Avg.</th></tr>
+  </thead>
+  <tbody>
+    <tr class="table-group"><th colspan="6" scope="row">VLA</th></tr>
+    <tr><th scope="row">OpenVLA-OFT</th><td>27.63</td><td>5.75</td><td>59.00</td><td>0.63</td><td>23.25</td></tr>
+    <tr><th scope="row">NORA</th><td>70.50</td><td>0.00</td><td>86.25</td><td>0.00</td><td>39.00</td></tr>
+    <tr><th scope="row">MolmoAct</th><td>76.00</td><td>1.50</td><td>85.75</td><td>1.50</td><td>41.00</td></tr>
+    <tr><th scope="row">π0</th><td>90.50</td><td>0.00</td><td>90.50</td><td>0.00</td><td>45.25</td></tr>
+    <tr><th scope="row">X-VLA</th><td>79.00</td><td>0.75</td><td>96.75</td><td>6.75</td><td>46.00</td></tr>
+    <tr><th scope="row">VLA-Adapter</th><td>73.75</td><td>0.00</td><td>90.75</td><td>19.75</td><td>46.06</td></tr>
+    <tr><th scope="row">OpenVLA</th><td><u>93.00</u></td><td>0.00</td><td>97.25</td><td>0.00</td><td>47.56</td></tr>
+    <tr><th scope="row">SimVLA</th><td>81.50</td><td>8.30</td><td><u>98.80</u></td><td>6.00</td><td>48.60</td></tr>
+    <tr><th scope="row">HABILIS Brain 0</th><td>71.85</td><td>18.05</td><td>93.00</td><td>21.45</td><td>51.09</td></tr>
+    <tr><th scope="row">π0.5</th><td><strong>96.00</strong></td><td>20.75</td><td>95.75</td><td>0.75</td><td>53.31</td></tr>
+    <tr><th scope="row">Quantile Head</th><td>85.80</td><td>31.30</td><td>97.80</td><td>26.00</td><td>60.20</td></tr>
+    <tr><th scope="row">QuoVLA</th><td>88.25</td><td>36.00</td><td><strong>99.50</strong></td><td>25.50</td><td>62.31</td></tr>
+    <tr><th scope="row">Continuous Reasoning</th><td>84.60</td><td><u>39.30</u></td><td>94.90</td><td><u>37.10</u></td><td><u>64.00</u></td></tr>
+  </tbody>
+  <tbody>
+    <tr class="table-group"><th colspan="6" scope="row">WAM</th></tr>
+    <tr><th scope="row">PatchWAM</th><td>80.80</td><td>8.80</td><td>96.80</td><td>5.00</td><td>47.85</td></tr>
+    <tr><th scope="row">Flex-π</th><td>87.25</td><td>11.75</td><td>98.25</td><td>5.00</td><td>51.00</td></tr>
+    <tr><th scope="row">GAM</th><td>75.75</td><td>32.75</td><td>95.00</td><td><strong>40.50</strong></td><td>61.00</td></tr>
+    <tr class="ours"><th scope="row">Phoenix-MWA (w. Pretrain)</th><td>91.30</td><td><strong>42.55</strong></td><td>98.50</td><td>33.55</td><td><strong>66.48</strong></td></tr>
+  </tbody>
+</table></div>
+<h3 id="section-5-3">V.3 RoboCasa-GR1</h3>
+<h4 class="detail-heading" id="section-5-3-1"><span>Full comparison</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="robocasa gr1 comparison"><table id="robocasa-gr1-comparison" class="report-table">
+  <thead>
+    <tr><th scope="col">Method</th><th scope="col">Art.</th><th scope="col">P&amp;P</th><th scope="col">Avg.</th></tr>
+  </thead>
+  <tbody>
+    <tr class="table-group"><th colspan="4" scope="row">VLA</th></tr>
+    <tr><th scope="row">π0.5</th><td>—</td><td>—</td><td>37.00</td></tr>
+    <tr><th scope="row">GR00T N1.6</th><td>24.20</td><td>55.40</td><td>47.60</td></tr>
+    <tr><th scope="row">StarVLA-OFT</th><td>43.70</td><td>50.40</td><td>48.80</td></tr>
+    <tr><th scope="row">StarVLA-α</th><td>49.00</td><td>55.40</td><td>53.80</td></tr>
+    <tr><th scope="row">TwinBrainVLA</th><td>56.70</td><td>53.90</td><td>54.60</td></tr>
+    <tr><th scope="row">CoRE-VLA</th><td>56.20</td><td>56.60</td><td>56.50</td></tr>
+    <tr><th scope="row">ABot-M0</th><td>61.70</td><td>57.10</td><td>58.30</td></tr>
+    <tr><th scope="row">RLDX-1</th><td>57.67</td><td>59.00</td><td>58.70</td></tr>
+    <tr><th scope="row">JoyAI-RA 0.1</th><td>71.67</td><td>60.38</td><td>63.20</td></tr>
+    <tr><th scope="row">DIAL</th><td>74.30</td><td>68.90</td><td>70.20</td></tr>
+    <tr><th scope="row">ACE-Ego-0</th><td>59.00</td><td>77.40</td><td>72.80</td></tr>
+  </tbody>
+  <tbody>
+    <tr class="table-group"><th colspan="4" scope="row">WAM</th></tr>
+    <tr><th scope="row">DiT4DiT</th><td>50.30</td><td>50.90</td><td>50.80</td></tr>
+    <tr><th scope="row">LDA-1B</th><td>56.30</td><td>55.10</td><td>55.40</td></tr>
+    <tr><th scope="row">OpenWAM-α</th><td>—</td><td>—</td><td>60.50</td></tr>
+    <tr><th scope="row">Fast-WAM-IDM</th><td>59.70</td><td>78.70</td><td>73.90</td></tr>
+    <tr><th scope="row">Fast-WAM</th><td>62.00</td><td>78.80</td><td>74.60</td></tr>
+    <tr><th scope="row">WALA</th><td><u>80.33</u></td><td>73.45</td><td>75.17</td></tr>
+    <tr><th scope="row">LAWA (Full)</th><td>73.00</td><td><u>83.44</u></td><td>80.80</td></tr>
+    <tr><th scope="row">CF-WAM</th><td>75.00</td><td><strong>85.00</strong></td><td><u>82.50</u></td></tr>
+    <tr class="ours"><th scope="row">Phoenix-MWA (w. Pretrain)</th><td><strong>84.33</strong></td><td>82.11</td><td><strong>82.67</strong></td></tr>
+  </tbody>
+</table></div>
+<h3 id="section-5-4">V.4 RoboTwin 2.0 C2R</h3>
+<h4 class="detail-heading" id="section-5-4-1"><span>Full comparison</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="robotwin c2r comparison"><table id="robotwin-c2r-comparison" class="report-table">
+<thead><tr><th scope="col">Method</th><th scope="col">Clean2Random</th></tr></thead>
+<tbody>
+<tr class="table-group"><th colspan="2" scope="row">VLA</th></tr>
+<tr><th scope="row">StarVLA</th><td>10.60</td></tr>
+<tr><th scope="row">GR00T-N1.7</th><td>20.70</td></tr>
+<tr><th scope="row">X-VLA</th><td>20.90</td></tr>
+<tr><th scope="row">Spatial Forcing</th><td>26.70</td></tr>
+<tr><th scope="row">ABot-M0</th><td>36.00</td></tr>
+<tr><th scope="row">π0.5</th><td>47.90</td></tr>
+<tr><th scope="row">GigaBrain-0.7</th><td>67.90</td></tr>
+<tr><th scope="row">Qwen-RobotManip-Context</th><td>69.40</td></tr>
+</tbody>
+<tbody>
+<tr class="table-group"><th colspan="2" scope="row">WAM</th></tr>
+<tr><th scope="row">Fast-WAM</th><td>1.90</td></tr>
+<tr><th scope="row">AHA-WAM</th><td>3.20</td></tr>
+<tr><th scope="row">X-WAM</th><td>25.80</td></tr>
+<tr><th scope="row">4D-WAM</th><td>41.80</td></tr>
+<tr><th scope="row">OpenWAM-α</th><td>48.70</td></tr>
+<tr><th scope="row">InternW0-Δ</th><td><u>71.90</u></td></tr>
+<tr class="ours"><th scope="row">Phoenix-MWA (w. Pretrain)</th><td><strong>72.42</strong></td></tr>
+</tbody>
+</table></div>
+<h3 id="section-5-5">V.5 Bench2Dex</h3>
+<p class="prose benchmark-analysis">Bench2Dex includes <strong>12 arm–hand combinations</strong> and <strong>26 task–embodiment settings</strong>. Tests vary object pose, table height, backgrounds, lighting, distractors, and camera pose. Phoenix-MWA scores <strong>38.5%</strong> on equivariance (Equi.), <strong>44.1%</strong> on invariance (Inv.), and <strong>45.6%</strong> on the combined (Full) evaluation, the highest values in the comparison. Its mean across the four evaluation channels is <strong>45.6%</strong>, <strong>17.3 percentage points</strong> above the strongest compared baseline.</p>
+<h4 class="detail-heading" id="section-5-5-1"><span>Mean across all 26 tasks</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="bench2dex mean comparison"><table id="bench2dex-mean-comparison" class="report-table">
+<thead><tr><th scope="col">Metric</th><th scope="col">ACT</th><th scope="col">DP</th><th scope="col">π₀.₅</th><th scope="col">GR00T N1.5</th><th scope="col" class="bench2dex-ours">Phoenix-MWA (w. Pretrain)</th></tr></thead>
+<tbody>
+<tr><th scope="row">None</th><td>29.5%</td><td>12.9%</td><td>35.5%</td><td>48.5%</td><td class="bench2dex-ours"><strong>54.2%</strong></td></tr>
+<tr><th scope="row">Equi.</th><td>15.4%</td><td>6.3%</td><td>21.2%</td><td>18.8%</td><td class="bench2dex-ours"><strong>38.5%</strong></td></tr>
+<tr><th scope="row">Inv.</th><td>14.0%</td><td>5.2%</td><td>26.7%</td><td>26.0%</td><td class="bench2dex-ours"><strong>44.1%</strong></td></tr>
+<tr><th scope="row">Full</th><td>13.0%</td><td>3.8%</td><td>25.5%</td><td>19.8%</td><td class="bench2dex-ours"><strong>45.6%</strong></td></tr>
+<tr><th scope="row">SR</th><td>18.0%</td><td>7.1%</td><td>27.2%</td><td>28.3%</td><td class="bench2dex-ours"><strong>45.6%</strong></td></tr>
+<tr><th scope="row">LSCR</th><td>36.5%</td><td>23.0%</td><td>44.2%</td><td>47.3%</td><td class="bench2dex-ours"><strong>65.6%</strong></td></tr>
+</tbody>
+</table></div>
+<h4 class="detail-heading" id="section-5-5-2">Task-level SR and LSCR</h4>
+<div class="data" tabindex="0" role="region" aria-label="bench2dex task comparison"><table id="bench2dex-task-comparison" class="report-table">
+<colgroup><col class="bench2dex-task-column"><col class="bench2dex-embodiment-column"></colgroup>
+<colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
+<thead>
+<tr><th scope="col" rowspan="2">Task</th><th scope="col" rowspan="2">Embodiment</th><th scope="colgroup" colspan="2">ACT</th><th scope="colgroup" colspan="2">DP</th><th scope="colgroup" colspan="2">π₀.₅</th><th scope="colgroup" colspan="2">GR00T N1.5</th><th scope="colgroup" colspan="2" class="bench2dex-ours">Phoenix-MWA<br>(w. Pretrain)</th></tr>
+<tr><th scope="col">SR</th><th scope="col">LSCR</th><th scope="col">SR</th><th scope="col">LSCR</th><th scope="col">SR</th><th scope="col">LSCR</th><th scope="col">SR</th><th scope="col">LSCR</th><th scope="col" class="bench2dex-ours">SR</th><th scope="col" class="bench2dex-ours">LSCR</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Baking Tray Prep</th><th scope="rowgroup" rowspan="3">IIWA7 + Sharpa</th><td>6.0%</td><td>11.6%</td><td>2.0%</td><td>7.9%</td><td>27.5%</td><td>38.4%</td><td>10.0%</td><td>29.3%</td><td class="bench2dex-ours"><strong>30.0%</strong></td><td class="bench2dex-ours"><strong>61.8%</strong></td></tr>
+<tr><th scope="row">Canned Food Tray Arrangement</th><td>9.5%</td><td>34.6%</td><td>0.0%</td><td>14.8%</td><td>12.0%</td><td>38.8%</td><td>12.5%</td><td>37.3%</td><td class="bench2dex-ours"><strong>13.5%</strong></td><td class="bench2dex-ours"><strong>52.6%</strong></td></tr>
+<tr><th scope="row">Jigsaw Puzzle Assembly</th><td>0.0%</td><td>12.5%</td><td>0.0%</td><td>6.3%</td><td>0.0%</td><td>8.4%</td><td><strong>5.0%</strong></td><td><strong>30.3%</strong></td><td class="bench2dex-ours">0.0%</td><td class="bench2dex-ours">27.6%</td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Gaming Desk Setup</th><th scope="rowgroup">JAKA ZU7 + DexHand021</th><td>31.0%</td><td>46.0%</td><td>9.0%</td><td>30.7%</td><td>33.5%</td><td>49.3%</td><td><strong>59.5%</strong></td><td>72.2%</td><td class="bench2dex-ours">52.0%</td><td class="bench2dex-ours"><strong>73.0%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Medicine Shoebox Pack</th><th scope="rowgroup" rowspan="2">Panda + Orca</th><td>7.5%</td><td>21.5%</td><td>0.0%</td><td>9.3%</td><td>21.5%</td><td>39.8%</td><td>13.0%</td><td>26.2%</td><td class="bench2dex-ours"><strong>49.5%</strong></td><td class="bench2dex-ours"><strong>65.5%</strong></td></tr>
+<tr><th scope="row">Tool Box Loading</th><td>20.0%</td><td>37.5%</td><td>16.5%</td><td>39.8%</td><td><strong>72.0%</strong></td><td><strong>86.0%</strong></td><td>40.0%</td><td>51.0%</td><td class="bench2dex-ours">68.5%</td><td class="bench2dex-ours">84.2%</td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Sports Ball Cup Sort</th><th scope="rowgroup">Panda + Allegro</th><td>2.0%</td><td>2.5%</td><td>0.5%</td><td>4.4%</td><td>21.5%</td><td>33.6%</td><td>9.0%</td><td>21.5%</td><td class="bench2dex-ours"><strong>23.0%</strong></td><td class="bench2dex-ours"><strong>43.1%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Faucet Cup Water Fill</th><th scope="rowgroup" rowspan="2">RM65 + Revo2</th><td>7.5%</td><td>35.4%</td><td>4.0%</td><td>14.0%</td><td>15.5%</td><td>40.5%</td><td>33.0%</td><td>55.0%</td><td class="bench2dex-ours"><strong>35.5%</strong></td><td class="bench2dex-ours"><strong>66.5%</strong></td></tr>
+<tr><th scope="row">Stationery Category Sorting</th><td>1.5%</td><td>23.1%</td><td>2.0%</td><td>18.5%</td><td>0.0%</td><td>2.3%</td><td>3.0%</td><td>16.9%</td><td class="bench2dex-ours"><strong>24.5%</strong></td><td class="bench2dex-ours"><strong>55.5%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Bimanual Piano Melody</th><th scope="rowgroup" rowspan="2">xArm7 + Ability</th><td>4.0%</td><td>4.5%</td><td>0.5%</td><td>0.5%</td><td>7.5%</td><td>16.0%</td><td><strong>23.0%</strong></td><td><strong>23.5%</strong></td><td class="bench2dex-ours">4.0%</td><td class="bench2dex-ours">6.2%</td></tr>
+<tr><th scope="row">Wine Glass Plate Balance</th><td>26.0%</td><td>72.0%</td><td>3.5%</td><td>39.8%</td><td>35.0%</td><td>76.2%</td><td>28.5%</td><td>72.5%</td><td class="bench2dex-ours"><strong>40.0%</strong></td><td class="bench2dex-ours"><strong>81.8%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Cleaner Box Loading</th><th scope="rowgroup" rowspan="3">xArm7 + LEAP</th><td>33.0%</td><td>76.2%</td><td>9.0%</td><td>32.8%</td><td>55.0%</td><td>88.5%</td><td>47.0%</td><td>82.3%</td><td class="bench2dex-ours"><strong>72.5%</strong></td><td class="bench2dex-ours"><strong>95.8%</strong></td></tr>
+<tr><th scope="row">Shoebox Accessory Pack</th><td>30.0%</td><td>56.3%</td><td>9.5%</td><td>35.2%</td><td>51.0%</td><td>68.3%</td><td>40.5%</td><td>60.3%</td><td class="bench2dex-ours"><strong>64.5%</strong></td><td class="bench2dex-ours"><strong>79.8%</strong></td></tr>
+<tr><th scope="row">Toilet Lid Cleaner Pour</th><td>34.0%</td><td>50.3%</td><td>8.5%</td><td>23.5%</td><td>45.5%</td><td>53.3%</td><td>45.0%</td><td>63.3%</td><td class="bench2dex-ours"><strong>74.5%</strong></td><td class="bench2dex-ours"><strong>84.2%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Breadbasket Fast-Food Loading</th><th scope="rowgroup" rowspan="3">UR5 + RH5DG2</th><td>10.5%</td><td>15.8%</td><td>4.5%</td><td>7.3%</td><td>12.5%</td><td>15.6%</td><td>9.0%</td><td>13.5%</td><td class="bench2dex-ours"><strong>65.5%</strong></td><td class="bench2dex-ours"><strong>71.9%</strong></td></tr>
+<tr><th scope="row">Citrus Plate Loading</th><td>51.5%</td><td>69.9%</td><td>22.5%</td><td>44.4%</td><td>56.5%</td><td>67.3%</td><td>59.0%</td><td>73.1%</td><td class="bench2dex-ours"><strong>92.5%</strong></td><td class="bench2dex-ours"><strong>96.1%</strong></td></tr>
+<tr><th scope="row">Fridge Wine Interhand Pour</th><td>11.0%</td><td>48.5%</td><td>2.5%</td><td>41.8%</td><td>8.5%</td><td>36.1%</td><td>21.0%</td><td>58.6%</td><td class="bench2dex-ours"><strong>64.5%</strong></td><td class="bench2dex-ours"><strong>82.1%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Fruit Bowl Loading</th><th scope="rowgroup" rowspan="3">UR5 + RH56DFX</th><td>37.0%</td><td>62.0%</td><td>18.0%</td><td>47.8%</td><td>38.5%</td><td>71.6%</td><td>32.5%</td><td>68.1%</td><td class="bench2dex-ours"><strong>60.0%</strong></td><td class="bench2dex-ours"><strong>82.4%</strong></td></tr>
+<tr><th scope="row">Screwdriver Box &amp; Hammer</th><td>24.5%</td><td>56.2%</td><td>20.5%</td><td>49.0%</td><td>33.0%</td><td>57.5%</td><td>48.0%</td><td>73.7%</td><td class="bench2dex-ours"><strong>64.0%</strong></td><td class="bench2dex-ours"><strong>85.9%</strong></td></tr>
+<tr><th scope="row">Trash Disposal</th><td>18.5%</td><td>30.3%</td><td>14.0%</td><td>21.5%</td><td>41.0%</td><td>53.7%</td><td>34.5%</td><td>47.8%</td><td class="bench2dex-ours"><strong>44.5%</strong></td><td class="bench2dex-ours"><strong>64.8%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Fridge Fruit Shelf Sorting</th><th scope="rowgroup" rowspan="2">UR5 + Shadow</th><td>0.5%</td><td>2.6%</td><td>0.0%</td><td>15.1%</td><td>6.0%</td><td>29.6%</td><td>1.0%</td><td>19.6%</td><td class="bench2dex-ours"><strong>30.0%</strong></td><td class="bench2dex-ours"><strong>49.8%</strong></td></tr>
+<tr><th scope="row">Soup Serving</th><td>1.0%</td><td>11.5%</td><td>0.0%</td><td>3.1%</td><td>0.0%</td><td>14.0%</td><td><strong>3.0%</strong></td><td>13.9%</td><td class="bench2dex-ours"><strong>3.0%</strong></td><td class="bench2dex-ours"><strong>18.8%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Frypan Stand &amp; Pour</th><th scope="rowgroup" rowspan="2">UR5 + Schunk</th><td>19.0%</td><td>51.2%</td><td>14.5%</td><td>30.0%</td><td>15.0%</td><td>33.3%</td><td>54.5%</td><td>72.3%</td><td class="bench2dex-ours"><strong>60.0%</strong></td><td class="bench2dex-ours"><strong>85.8%</strong></td></tr>
+<tr><th scope="row">Microwave Bowl Loading</th><td>62.5%</td><td>74.9%</td><td>21.0%</td><td>48.6%</td><td>70.0%</td><td>78.4%</td><td>70.5%</td><td>82.0%</td><td class="bench2dex-ours"><strong>90.5%</strong></td><td class="bench2dex-ours"><strong>94.1%</strong></td></tr>
+</tbody>
+<tbody>
+<tr><th scope="row">Ball Box Loading</th><th scope="rowgroup" rowspan="2">UR5 + Wuji</th><td>8.5%</td><td>10.4%</td><td>0.0%</td><td>7.1%</td><td>14.0%</td><td>19.4%</td><td><strong>23.0%</strong></td><td><strong>37.1%</strong></td><td class="bench2dex-ours">9.5%</td><td class="bench2dex-ours">19.9%</td></tr>
+<tr><th scope="row">Condiment Box Loading</th><td>10.5%</td><td>31.8%</td><td>1.0%</td><td>4.2%</td><td>15.0%</td><td>33.2%</td><td>10.5%</td><td>27.7%</td><td class="bench2dex-ours"><strong>49.5%</strong></td><td class="bench2dex-ours"><strong>76.7%</strong></td></tr>
+</tbody>
+<tfoot><tr><th scope="row" colspan="2">Task mean (26 tasks)</th><td>18.0%</td><td>36.5%</td><td>7.1%</td><td>23.0%</td><td>27.2%</td><td>44.2%</td><td>28.3%</td><td>47.3%</td><td class="bench2dex-ours"><strong>45.6%</strong></td><td class="bench2dex-ours"><strong>65.6%</strong></td></tr></tfoot>
+</table></div>
+<h3 id="section-5-6">V.6 RoboDojo-RealWorld</h3>
+<h4 class="detail-heading"><span>Full comparison</span><span class="summary-meta">Success rate (%)</span></h4>
+<div class="data" tabindex="0" role="region" aria-label="robodojo realworld comparison"><table id="robodojo-realworld-comparison" class="report-table">
+<thead><tr><th scope="col">Method</th><th scope="col">ARX X5</th><th scope="col">Piper</th><th scope="col">Piper X</th><th scope="col">Average</th></tr></thead>
+<tbody><tr class="table-group"><th colspan="5" scope="row">VLA</th></tr>
+<tr><th scope="row">DM0</th><td>0.00%</td><td>0.00%</td><td>0.00%</td><td>0.00%</td></tr>
+<tr><th scope="row">Spirit v1.5</th><td>0.00%</td><td>1.70%</td><td>0.00%</td><td>0.60%</td></tr>
+<tr><th scope="row">StarVLA</th><td>0.00%</td><td>5.00%</td><td>0.00%</td><td>1.70%</td></tr>
+<tr><th scope="row">π0</th><td>0.00%</td><td>5.00%</td><td>0.00%</td><td>1.70%</td></tr>
+<tr><th scope="row">GR00T-N1.7</th><td>1.70%</td><td>3.30%</td><td>0.00%</td><td>1.70%</td></tr>
+<tr><th scope="row">X-VLA</th><td>1.70%</td><td>8.30%</td><td>0.00%</td><td>3.30%</td></tr>
+<tr><th scope="row">Xiaomi-Robotics-0</th><td>8.30%</td><td>3.30%</td><td>0.00%</td><td>3.90%</td></tr>
+<tr><th scope="row">GalaxeaVLA (G0)</th><td>0.00%</td><td>13.30%</td><td>0.00%</td><td>4.40%</td></tr>
+<tr><th scope="row">InternVLA-A1</th><td>3.30%</td><td>18.30%</td><td>0.00%</td><td>7.20%</td></tr>
+<tr><th scope="row">π0.5</th><td>13.30%</td><td>21.70%</td><td>3.30%</td><td>12.80%</td></tr>
+</tbody><tbody><tr class="table-group"><th colspan="5" scope="row">WAM</th></tr>
+<tr><th scope="row">OpenWAM-α</th><td><strong>23.30%</strong></td><td><u>36.70%</u></td><td><u>13.30%</u></td><td><u>24.40%</u></td></tr>
+<tr class="ours"><th scope="row">Phoenix-MWA (w. Pretrain)</th><td><u>16.67%</u></td><td><strong>48.33%</strong></td><td><strong>13.33%</strong></td><td><strong>26.11%</strong></td></tr>
+</tbody></table></div>
+</section><section id="analysis">
+<h2 id="section-6">VI. Analysis</h2>
+<p>We measure changes in visual features and future-video prediction, then evaluate contact post-training and simulator-based reinforcement learning on real tasks.</p>
+<h3 id="section-6-1">VI.1 Visual feature analysis</h3>
+<p class="prose">Phoenix Encoder starts from the DINO backbone in VGGT-Ω, denoted DINOv3 (VGGT-Ω). This initialization has a lower effective rank than the original DINOv3. We test whether dual-teacher distillation spreads feature variation across more directions while retaining the geometric initialization.</p>
+<p class="prose">We sample 10,000 frames each from the pretraining validation set and LIBERO-Plus, using identical frames for all three encoders. CLS and Patch Mean refer to the CLS token and the average of the remaining image patch tokens, respectively. We compute effective rank from the singular values of the centered feature matrices to measure how evenly feature variation is distributed across principal directions.</p>
+<figure class="fig9"><div class="plates"><a href="../assets/figure8-effective-rank-centered.webp"><img src="../assets/figure8-effective-rank-centered.webp" width="3156" height="1285" loading="lazy" alt="Effective rank of DINOv3, DINOv3 (VGGT-Ω), and Phoenix Encoder across two data domains"></a></div><figcaption>Figure 9. Effective rank before and after dual-teacher distillation on two data domains.</figcaption></figure>
+<p class="prose analysis-summary">Compared with DINOv3 (VGGT-Ω), the CLS / Patch Mean effective ranks increase by <strong>5.81% / 7.86%</strong> on the pretraining validation set and <strong>2.44% / 6.55%</strong> on LIBERO-Plus. This measures a more even distribution of feature variation. It is evidence about the representation, not a direct measure of manipulation performance.</p>
+<h3 id="section-6-2">VI.2 Future-video prediction</h3>
+<p class="prose">We compare FastWAM with Phoenix-MWA trained with and without pretraining on LIBERO-Plus and RoboTwin 2.0 C2R. The comparison measures whether the visual representation and pretraining improve future-video prediction.</p>
+<p class="prose">We evaluate three models on 200 complete windows per benchmark, matched by task and window identifiers. Only the eight future frames are scored against each model’s own rollout observations. Scores are averaged equally across views (main and wrist for LIBERO-Plus; main, left wrist, and right wrist for RoboTwin) and then across windows.</p>
+<div class="data" tabindex="0" role="region" aria-label="video prediction quality"><table class="report-table" id="video-prediction-quality">
+<thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">PSNR ↑</th>
+<th scope="col">SSIM ↑</th>
+<th scope="col">LPIPS ↓</th>
+<th scope="col">DINO-GT ↑</th>
+<th scope="col">CLIP-GT ↑</th>
+</tr>
+</thead>
+<tbody id="video-prediction-libero">
+<tr class="table-group"><th colspan="6" scope="rowgroup">LIBERO-Plus</th></tr>
+<tr>
+<td>FastWAM</td>
+<td>20.75</td>
+<td>0.77</td>
+<td>0.19</td>
+<td>85.33</td>
+<td>91.50</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA (w/o. Pretrain)</td>
+<td>20.96</td>
+<td>0.78</td>
+<td>0.17</td>
+<td>86.06</td>
+<td>91.46</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA (w. Pretrain)</td>
+<td><strong>23.31</strong></td>
+<td><strong>0.81</strong></td>
+<td><strong>0.12</strong></td>
+<td><strong>90.28</strong></td>
+<td><strong>93.09</strong></td>
+</tr>
+</tbody>
+<tbody id="video-prediction-robotwin">
+<tr class="table-group"><th colspan="6" scope="rowgroup">RoboTwin 2.0 C2R</th></tr>
+<tr>
+<td>FastWAM</td>
+<td>16.51</td>
+<td>0.61</td>
+<td>0.39</td>
+<td>60.33</td>
+<td>83.27</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA (w/o. Pretrain)</td>
+<td>21.19</td>
+<td>0.75</td>
+<td>0.30</td>
+<td>76.02</td>
+<td>88.96</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA (w. Pretrain)</td>
+<td><strong>26.30</strong></td>
+<td><strong>0.82</strong></td>
+<td><strong>0.16</strong></td>
+<td><strong>86.12</strong></td>
+<td><strong>93.95</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p class="prose analysis-summary">Phoenix-MWA without pretraining exceeds FastWAM on PSNR, SSIM, LPIPS, and DINO-GT on both benchmarks. Pretraining improves all five reported metrics. Relative to FastWAM, the pretrained model gains <strong>2.56 dB PSNR</strong> and reduces <strong>LPIPS by 36.84%</strong> on LIBERO-Plus; the corresponding changes on RoboTwin 2.0 C2R are <strong>9.79 dB</strong> and <strong>58.97%</strong>. The videos below show examples from <a href="#prediction-examples">LIBERO-Plus</a> and <a href="#robotwin-prediction-examples">RoboTwin 2.0 C2R</a>.</p>
+<div id="prediction-examples"><h4 class="prediction-heading" id="prediction-heading">LIBERO-Plus</h4><div class="clips"><figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/01_camera_bowl_drawer/comparison_frames.mp4"><img src="../demo/prediction-examples/01_camera_bowl_drawer/poster_frames.jpg" width="672" height="224" loading="lazy" alt="Bowl to drawer video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/01_camera_bowl_drawer/comparison_frames.mp4">Bowl to drawer <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/02_background_stove_moka/comparison_frames.mp4"><img src="../demo/prediction-examples/02_background_stove_moka/poster_frames.jpg" width="672" height="224" loading="lazy" alt="Stove &amp; moka pot video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/02_background_stove_moka/comparison_frames.mp4">Stove &amp; moka pot <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/03_noise_bbq_sauce/comparison_frames.mp4"><img src="../demo/prediction-examples/03_noise_bbq_sauce/poster_frames.jpg" width="672" height="224" loading="lazy" alt="BBQ sauce to basket video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/03_noise_bbq_sauce/comparison_frames.mp4">BBQ sauce to basket <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/04_camera_milk_basket/comparison_frames.mp4"><img src="../demo/prediction-examples/04_camera_milk_basket/poster_frames.jpg" width="672" height="224" loading="lazy" alt="Milk to basket video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/prediction-examples/04_camera_milk_basket/comparison_frames.mp4">Milk to basket <span>MP4</span></a></figcaption></figure></div></div>
+<div id="robotwin-prediction-examples"><h4 class="prediction-heading" id="robotwin-prediction-heading">RoboTwin 2.0 C2R</h4><div class="clips"><figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/01_place_shoe/comparison_frames.mp4"><img src="../demo/robotwin-prediction-examples/01_place_shoe/poster_frames.jpg" width="768" height="256" loading="lazy" alt="Place shoe video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/01_place_shoe/comparison_frames.mp4">Place shoe <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/02_place_object_basket/comparison_frames.mp4"><img src="../demo/robotwin-prediction-examples/02_place_object_basket/poster_frames.jpg" width="768" height="256" loading="lazy" alt="Object to basket video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/02_place_object_basket/comparison_frames.mp4">Object to basket <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/03_blocks_ranking_size/comparison_frames.mp4"><img src="../demo/robotwin-prediction-examples/03_blocks_ranking_size/poster_frames.jpg" width="768" height="256" loading="lazy" alt="Sort blocks by size video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/03_blocks_ranking_size/comparison_frames.mp4">Sort blocks by size <span>MP4</span></a></figcaption></figure>
+<figure><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/04_move_pillbottle_pad/comparison_frames.mp4"><img src="../demo/robotwin-prediction-examples/04_move_pillbottle_pad/poster_frames.jpg" width="768" height="256" loading="lazy" alt="Pill bottle to pad video"></a><figcaption><a href="https://openphoenix-team.github.io/Phoenix-pages/demo/robotwin-prediction-examples/04_move_pillbottle_pad/comparison_frames.mp4">Pill bottle to pad <span>MP4</span></a></figcaption></figure></div></div>
+<h3 id="section-6-3">VI.3 Contact skills after ILA post-training</h3>
+<p class="prose">We compare direct action generation with interaction-latent generation on peeling and plate wiping. Both require the tool to maintain contact while moving along a surface. These tests measure the effect of learning motion and tactile changes as a shared prediction target.</p>
+<p class="prose">We report task success and <strong>F<sub>ext</sub> L1</strong>, the error between the expert reference and a resultant-force proxy computed from tactile deformation. The latter measures agreement with demonstrated contact patterns.</p>
+<div class="data" tabindex="0" role="region" aria-label="contact task results"><table class="report-table" id="contact-task-results">
+<thead>
+<tr>
+<th scope="col">Method</th>
+<th scope="col">Peeling SR ↑</th>
+<th scope="col">Peeling F<sub>ext</sub> L1 ↓</th>
+<th scope="col">Wiping SR ↑</th>
+<th scope="col">Wiping F<sub>ext</sub> L1 ↓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FastWAM</td>
+<td>10%</td>
+<td>2.01 ± 0.53</td>
+<td>50%</td>
+<td>1.54 ± 0.35</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA</td>
+<td>20%</td>
+<td>1.85 ± 0.63</td>
+<td>75%</td>
+<td>1.62 ± 0.41</td>
+</tr>
+<tr class="ours">
+<td>Phoenix-MWA-ILA</td>
+<td><strong>40%</strong></td>
+<td><strong>1.22 ± 0.51</strong></td>
+<td><strong>90%</strong></td>
+<td><strong>1.38 ± 0.45</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p class="prose analysis-summary">With interaction latents, success rises from <strong>20% to 40%</strong> on <a href="#demos">peeling</a> and from <strong>75% to 90%</strong> on <a href="#demos">wiping</a>. Force-proxy error falls from <strong>1.85 to 1.22</strong> and from <strong>1.62 to 1.38</strong>, reductions of <strong>34.05%</strong> and <strong>14.81%</strong>. In these two tasks, more trials succeed and the executed contact patterns are closer to the expert reference.</p>
+<h3 id="section-6-4">VI.4 Real-world results after PhysCanvas GRPO</h3>
+<p class="prose">Fixed demonstrations may not cover the corrective actions needed when an object is displaced or approached from a different angle. We test whether GRPO updates in PhysCanvas improve the pretrained policy when it returns to the real robot.</p>
+<p class="prose">We start from a policy trained for <strong>30,000 SFT steps</strong>, then apply GRPO in the learned simulator. We evaluate test-tube insertion and block manipulation under <strong>three lighting conditions</strong> with varying object positions.</p>
+<div class="data" tabindex="0" role="region" aria-label="physcanvas rl results"><table class="report-table" id="physcanvas-rl-results">
+<thead>
+<tr>
+<th scope="col">Task</th>
+<th scope="col">Method</th>
+<th scope="col">Success rates across three conditions</th>
+<th scope="col">Mean success rate ± population SD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Test Tube</td>
+<td>SFT 30k steps</td>
+<td>55%, 70%, 50%</td>
+<td>58.33% ± 8.50 pp</td>
+</tr>
+<tr class="ours">
+<td>Test Tube</td>
+<th scope="row">SFT 30k + PhysCanvas GRPO</th>
+<td><strong>95%, 75%, 55%</strong></td>
+<td><strong>75.00% ± 16.33 pp</strong></td>
+</tr>
+<tr>
+<td>Blocks</td>
+<td>SFT 30k steps</td>
+<td>80%, 80%, 80%</td>
+<td>80.00% ± 0.00 pp</td>
+</tr>
+<tr class="ours">
+<td>Blocks</td>
+<th scope="row">SFT 30k + PhysCanvas GRPO</th>
+<td><strong>90%, 85%, 85%</strong></td>
+<td><strong>86.67% ± 2.36 pp</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p class="prose analysis-summary">After PhysCanvas GRPO, mean real-world success increases from <strong>58.33% to 75.00%</strong> on test-tube insertion and from <strong>80.00% to 86.67%</strong> on block manipulation: gains of <strong>16.67</strong> and <strong>6.67 percentage points</strong>. Both tasks improve in all three tested conditions. These results cover two tasks; transfer and stability across more tasks and environments remain to be evaluated.</p>
+</section>
+<section class="section" id="contributions" aria-labelledby="contributions-heading">
+  <div class="wrap">
+    <div class="section-heading"><div><h2 id="contributions-heading">Contribution</h2></div></div>
+    <div class="contribution-leads">
+      <strong>Advisers</strong>
+      <p>Qichao Zhang, Haoran Li, Dongbin Zhao</p>
+    </div>
+    <div class="contribution-leads">
+      <strong>Project Lead</strong>
+      <p><a href="https://ucaszyp.github.io/" target="_blank" rel="noopener noreferrer">Yupeng Zheng</a>, Zhongpu Xia</p>
+    </div>
+    <div class="contribution-leads">
+      <strong>Core Contributors</strong>
+      <p><a href="https://ucaszyp.github.io/" target="_blank" rel="noopener noreferrer">Yupeng Zheng</a>, Chaoyue Li, <a href="https://scholar.google.com/citations?user=Jcmk4csAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Linbo Wang</a>, <a href="https://getterupper.github.io/" target="_blank" rel="noopener noreferrer">Xiang Li</a>, Secant, <a href="https://zebinx.github.io/" target="_blank" rel="noopener noreferrer">Zebin Xing</a></p>
+    </div>
+    <p class="contribution-contact">Correspondence to: <a href="mailto:zhengyupeng18@mails.ucas.ac.cn">zhengyupeng18@mails.ucas.ac.cn</a></p>
+    <div class="contribution-grid">
+      <div class="contribution-group">
+        <h3>Model</h3>
+        <dl>
+          <div class="contribution-row">
+            <dt>Pre-training</dt>
+            <dd>Chaoyue Li, <a href="https://ucaszyp.github.io/" target="_blank" rel="noopener noreferrer">Yupeng Zheng</a>, <a href="https://scholar.google.com/citations?user=Jcmk4csAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Linbo Wang</a></dd>
+          </div>
+          <div class="contribution-row">
+            <dt>Post-training</dt>
+            <dd><a href="https://getterupper.github.io/" target="_blank" rel="noopener noreferrer">Xiang Li</a>, Xiaozhen Xu, Yixian Li, Xinchao Gou, Ziwen Cai</dd>
+          </div>
+          <div class="contribution-row">
+            <dt>Infrastructure</dt>
+            <dd>Zhiyong Zhao, Xiaohang Chen</dd>
+          </div>
+          <div class="contribution-row">
+            <dt>Tactile</dt>
+            <dd>Secant, Yujie Zang, Yuchen Liu, <a href="https://scholar.google.com/citations?user=bJrZ3kUAAAAJ&amp;hl=zh-CN" target="_blank" rel="noopener noreferrer">Yichen Zhang</a>, <a href="https://zebinx.github.io/" target="_blank" rel="noopener noreferrer">Zebin Xing</a></dd>
+          </div>
+        </dl>
+      </div>
+      <div class="contribution-group">
+        <h3>Data</h3>
+        <p><a href="https://scholar.google.com/citations?user=Jcmk4csAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Linbo Wang</a>, Xiaotian Liu, Chaoyue Li, <a href="https://ucaszyp.github.io/" target="_blank" rel="noopener noreferrer">Yupeng Zheng</a>, Songen Gu, Secant, Shuai Tian, Ning Ma, Xiaotong Su, Jing Li, Youhao Hu, Bo Li, Qiupeng Gu, Kun Zhang, Kangyang Chen, Jun Wan, Yujie Zang, Zichen Li, Yuchen Liu</p>
+      </div>
+      <div class="contribution-group">
+        <h3>Deployment</h3>
+        <p>Xiaotong Su, <a href="https://scholar.google.com/citations?user=Jcmk4csAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Linbo Wang</a>, <a href="https://scholar.google.com/citations?user=bJrZ3kUAAAAJ&amp;hl=zh-CN" target="_blank" rel="noopener noreferrer">Yichen Zhang</a></p>
+      </div>
+      <div class="contribution-group">
+        <h3>Writing</h3>
+        <p><a href="https://getterupper.github.io/" target="_blank" rel="noopener noreferrer">Xiang Li</a>, <a href="https://ucaszyp.github.io/" target="_blank" rel="noopener noreferrer">Yupeng Zheng</a>, Chaoyue Li, Secant, <a href="https://scholar.google.com/citations?user=bJrZ3kUAAAAJ&amp;hl=zh-CN" target="_blank" rel="noopener noreferrer">Yichen Zhang</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="citation">
+<h2>Original citation</h2>
+<p>The October project report originally appeared as a blog post. Its original BibTeX is reproduced below. The opening two paragraphs serve as the abstract; the references collect the paper links in the text.</p>
+<pre><code>@misc{openphoenix2026phoenix,
+    title  = {Phoenix: Scaling Robotic Manipulation through Visual and Interaction Representations},
+    author = {{Anyverse Dynamics} and {OpenPhoenix Team}},
+    year   = {2026},
+    month  = {October},
+    url    = {https://openphoenix-team.github.io/Phoenix-pages},
+    note   = {Blog post}
+}</code></pre>
+<p class="links"><a href="citation.bib" download>Download BibTeX</a>
+<a href="https://github.com/OpenPhoenix-Team/Phoenix-pages/blob/e22ced99175672057b18ad0aa21611a4415174c6/index.html">Source: 26 October 2026</a>
+<a href="https://github.com/Anyverse-Dynamics/Phoenix-MWA">Code</a><a href="https://huggingface.co/AnyverseDynamics">Models</a></p>
+</section><section id="references"><h2>References</h2><ol>
+<li>Yuhang Zheng et al. <a href="https://arxiv.org/abs/2610.18855">Interaction Latents as Actions for Contact-Rich Manipulation</a>. arXiv:2610.18855, 2026.</li>
+<li>Zebin Xing et al. <a href="https://arxiv.org/abs/2610.28613">Physical Canvas: A Vision Tactile World Model For Robot Policy Evaluation And Learning</a>. arXiv:2610.28613, 2026.</li>
+</ol></section></article></main><footer><nav aria-label="Page links"><a href="https://openphoenix-team.github.io/Phoenix-pages/">Phoenix project</a><a href="#top">Back to top</a></nav></footer></body></html>
